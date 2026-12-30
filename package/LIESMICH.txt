@@ -1,0 +1,17 @@
+EngineHook RR V1.0, Kurzanleitung
+
+NEU
+1. Ganze ZIP in einen neuen, leeren Ordner entpacken. Nicht in den Spielordner.
+2. GET-FILES.cmd doppelklicken. Holt den Rest von Microsoft, AMD und NVIDIA (ca. 350 MB) und prueft ihn.
+   Es kommt eine Frage. RTX 50: Taste N.
+3. enginehook.exe starten, Spielordner waehlen, Play. Windows fragt einmal nach Admin-Rechten
+   (mehr Shader-Speicher im NVIDIA-Treiber). Nein geht auch.
+4. Der erste Start bereitet das Spiel vor, 45 Minuten oder mehr. Danach geht es schnell.
+
+DU HAST SCHON ENGINEHOOK 3.2 FUER NVIDIA
+1. Spiel und Launcher zu, enginehook.exe in enginehook-alt.exe umbenennen.
+2. Dateien dieser ZIP reinlegen. Hast du schon einen Ordner "mods" mit ViceHook, lass den aus der ZIP weg.
+3. GET-FILES.cmd doppelklicken. Was schon da ist, wird nicht nochmal geladen.
+
+IM SPIEL: F10 = Einstellungen, F4 = Kerosene-Menue. Mods: .asi in "mods", Skripte in "mods\scripts".
+Ausfuehrlich: README.txt

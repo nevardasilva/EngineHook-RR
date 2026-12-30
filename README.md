@@ -24,6 +24,21 @@ or Intel's files.
 DLSS, frame generation, Reflex and the support for the mod loader VISE were already in the version this
 one is built on ([NOTICE](NOTICE)).
 
+## Install
+
+**You do not build anything.** Get `EngineHook-RR-V1.0.zip` from the
+[releases](https://github.com/nevardasilva/EngineHook-RR/releases), not the green *Code* button.
+
+1. Unpack the whole ZIP into a new, empty folder, not into the game's folder.
+2. Double-click `GET-FILES.cmd`. It downloads what may not lie here from Microsoft, AMD and NVIDIA (Direct3D 12 runtime,
+   DirectStorage, FidelityFX, Streamline with DLSS and Ray Reconstruction, about 350 MB) and checks every file. On an RTX 50
+   answer its question with **N**.
+3. Start `enginehook.exe`, choose the folder of your game and press **Play**.
+
+The first start prepares the game: 45 minutes or more, and about 190 GB of disk space. You need Windows 11, an NVIDIA RTX
+card with Resizable BAR on and 32 GB of RAM. If you have EngineHook 3.2 for NVIDIA already, put the files over it; keep your
+own `mods` folder.
+
 ## Mods
 
 Put a mod into the folder `mods` beside `enginehook.exe` and start the game. No loader DLL beside the exe is
@@ -39,7 +54,7 @@ The released package has [ViceHook](https://github.com/0x000NULL/vicehook) (0x00
 [Kerosene](https://github.com/ACDevkit/Kerosene) (ACDevkit, MIT) in that folder. **F4** opens the menu. Mods that
 change car models or maps in the game's archives need more than this; see ViceHook's guide.
 
-- Start without mods: `enginehook.exe --no-mods`, or `OHNE-MODS-STARTEN.cmd` in the package. ViceHook alone stays out
+- Start without mods: `enginehook.exe --no-mods`, or `PLAY-WITHOUT-MODS.cmd`. ViceHook alone stays out
   with `ENGINEHOOK_VICEHOOK=0`.
 - Not every VISE plugin or script runs on ViceHook. EngineHook can still run VISE itself from a folder `vise`, but do
   not use both at once.
@@ -64,13 +79,12 @@ All in the F10 menu:
 - **Display:** Ray Reconstruction, Max Ray Tracing (from the next start)
 - **Game:** R2 speed limiter (DualSense)
 
-To undo the shader heap, run `enginehook.exe shader-heap remove` as administrator. If you said no and
+To undo the shader heap, run `UNDO-SHADER-HEAP.cmd`. If you said no and
 want to be asked again, delete `shader-heap-declined.txt` in the data folder.
 
-DLSS and Ray Reconstruction need NVIDIA's own files in the folder `streamline` beside the program:
-`nvngx_dlss.dll`, `nvngx_dlssd.dll` and the Streamline files. They are not part of this repository.
+DLSS and Ray Reconstruction need NVIDIA's own files in the folder `streamline`. `GET-FILES.cmd` puts them there.
 
-## Building
+## Building (only for developers)
 
 On Windows, as [docs/building.md](docs/building.md) says:
 
