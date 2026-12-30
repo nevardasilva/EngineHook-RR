@@ -56,6 +56,8 @@ static FPS_CAP: AtomicU32 = AtomicU32::new(FpsCap::Uncapped.word());
 static GENERATED: AtomicU8 = AtomicU8::new(0);
 /// NVIDIA Reflex: 0 off, 1 on, 2 with boost (one relaxed load per frame).
 static REFLEX: AtomicU8 = AtomicU8::new(0);
+/// Ray Reconstruction: 0 off, else one more than its model's number.
+static RAYS: AtomicU8 = AtomicU8::new(0);
 /// The first person view may be used (one relaxed load per view update).
 static FIRST_PERSON: AtomicBool = AtomicBool::new(false);
 /// The degrees the first person view sees across, 0 the title's own (one
@@ -145,6 +147,8 @@ impl Hub {
         let generated = if self.settings.upscaler.uses_render_scale() { self.settings.frame_generation.generated() } else { 0 };
         GENERATED.store(generated as u8, Ordering::Release);
         REFLEX.store(self.settings.reflex.number() as u8, Ordering::Release);
+        RAYS.store(self.settings.ray_reconstruction.model().map_or(0, |model| model as u8 + 1), Ordering::Release);
+        SPEED_LIMITER.store(self.settings.speed_limiter, Ordering::Release);
         FIRST_PERSON.store(self.settings.first_person, Ordering::Release);
         let fov = if self.settings.first_person { self.settings.first_person_fov.degrees() } else { 0 };
         FIRST_PERSON_FOV.store(fov, Ordering::Release);
@@ -357,6 +361,12 @@ pub fn reflex() -> u32 {
     u32::from(REFLEX.load(Ordering::Relaxed))
 }
 
+/// Ray Reconstruction: `None` off, else its model's number, 0 by the size.
+#[inline]
+pub fn ray_reconstruction() -> Option<u32> {
+    RAYS.load(Ordering::Relaxed).checked_sub(1).map(u32::from)
+}
+
 /// DLSS is chosen and cannot run here (`why`): this run has no upscaler, and
 /// the menu says so. The file keeps the choice until the user changes one.
 pub fn without_dlss(why: &str) {
@@ -374,6 +384,14 @@ pub fn without_dlss(why: &str) {
 #[inline]
 pub fn first_person() -> bool {
     FIRST_PERSON.load(Ordering::Relaxed)
+}
+
+static SPEED_LIMITER: AtomicBool = AtomicBool::new(false);
+
+/// Whether the PS5's speed limiter and its notch in R2 are on.
+#[inline]
+pub fn speed_limiter() -> bool {
+    SPEED_LIMITER.load(Ordering::Relaxed)
 }
 
 /// The degrees the first person view is to see across a 16:9 picture; 0: the

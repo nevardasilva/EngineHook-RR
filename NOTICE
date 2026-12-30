@@ -161,3 +161,41 @@ and 2026-12-30:
 
 None of the files of NVIDIA, Intel, DLSSG for SM86, the MFG Unlocker or VISE are
 part of it.
+
+Changed again on 2026-12-30 (this repository's own changes, not by EngineHook's or
+that version's authors; see README.md):
+
+- DLSS Ray Reconstruction (crates/enginehook-d3d12/src/streamline/rays.rs,
+  ngx.rs and surfaces.rs, shaders/ray_guides.hlsl, the setting
+  ray_reconstruction, and the places that call them). What it is told and in
+  what shape comes from Tequila's native renderer, parts of it after Darner,
+  larp-more-better and NEAT (all GPL-3.0-or-later).
+- Max Ray Tracing (crates/enginehook-adapter/src/max_ray_tracing.rs,
+  crates/enginehook-d3d12/src/streamline/raw.rs, shaders/raw_*,
+  crates/enginehook-shader-tuning/src/raw_rays.rs, the setting
+  max_ray_tracing): from Tequila's native renderer (render/raw.rs, raw_title.rs,
+  shaders/raw_*.hlsl, larp-shader's rr_raw.rs), there after larp-more-better
+  v0.8.1 (Beer) and Foxhound's beer (all GPL-3.0-or-later).
+- The driver is asked to make no pipelines anew beside the game
+  (crates/enginehook-d3d12/src/streamline.rs, leaves_programs), after Tequila and
+  larp-more-better.
+- The PS5's speed limiter and its notch in R2
+  (crates/enginehook-adapter/src/speed_limiter.rs, the setting speed_limiter):
+  from Darner (ps5_speed_limiter.rs, vehicle_notch.rs), there after StuartVoid's
+  dualsense-ps5-compatibility and Chris346logo's dualsense-ps5-parity (all
+  GPL-3.0-or-later).
+- The launcher has the NVIDIA driver keep more room for the game's compiled
+  shaders, when the player agrees (crates/enginehook-d3d12/src/shader_heap.rs,
+  apps/enginehook/src/shader_heap.rs): after Darner (driver_profile.rs,
+  driver_room.rs, GPL-3.0-or-later).
+- truekeys comes in again in the place of amd_fidelityfx_loader_xbox.dll
+  (apps/enginehook/src/native_host/mod.rs).
+
+It was built for x86_64-pc-windows-gnu; what that needs beside this source is
+in tools/gnu-build.patch and tools/gnu-finish.py.
+
+The folder mods beside the program (apps/enginehook/src/vicehook.rs) follows
+ViceHook's own loader (0x000NULL, MIT). The released package, not
+this repository, has ViceHook 0.38.0 (0x000NULL, MIT) and Kerosene 0.15.5-alpha
+(ACDevkit and contributors, MIT) in the folder mods, unchanged, with their
+licences in mods/licenses.

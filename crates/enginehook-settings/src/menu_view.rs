@@ -270,6 +270,10 @@ pub fn refused_now(settings: &crate::model::Settings, field: Field) -> Option<&'
         Field::RenderScale if !scales => Some(t::F10_ONLY_WITH_SCALE.get()),
         Field::Fsr4Model if settings.upscaler != Upscaler::Temporal => Some(t::F10_ONLY_WITH_FSR4.get()),
         Field::DlssModel => missing.dlss.or((settings.upscaler != Upscaler::Dlss).then(|| t::F10_ONLY_WITH_DLSS.get())),
+        Field::MaxRayTracing if missing.dlss.or(missing.rays).is_none() && settings.upscaler == Upscaler::Dlss => {
+            (settings.ray_reconstruction.model().is_none()).then(|| t::F10_ONLY_WITH_RAY_RECONSTRUCTION.get())
+        }
+        Field::RayReconstruction | Field::MaxRayTracing => missing.dlss.or(missing.rays).or((settings.upscaler != Upscaler::Dlss).then(|| t::F10_ONLY_WITH_DLSS.get())),
         Field::FrameGeneration => missing.generation.or((!scales).then(|| t::F10_ONLY_WITH_SCALE.get())),
         Field::FrameMaker => missing.generation,
         Field::Reflex => missing.reflex,

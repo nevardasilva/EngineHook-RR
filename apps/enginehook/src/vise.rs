@@ -79,9 +79,15 @@ pub(crate) fn at_start(no_mods: bool) {
 /// starts. `open` is the title's
 /// device.
 pub(crate) fn textures(open: &DeviceOpen, cache: &Path, title_dir: &Path) {
-    let Some(vise) = USED.get() else { return };
-    let folder = vise.join("mods").join("textures");
-    let Some(program) = vise.parent() else { return };
+    // VISE's folder for them, or the one in the plain mods folder.
+    let of_vise = USED.get().map(|vise| vise.join("mods")).filter(|mods| mods.join("textures").is_dir());
+    let Some(mods_folder) = of_vise.or_else(|| crate::vicehook::folder().map(Path::to_owned)) else { return };
+    let folder = mods_folder.join("textures");
+    if !folder.is_dir() {
+        return;
+    }
+    let Some(program) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_owned)) else { return };
+    let program = program.as_path();
     let begun = std::time::Instant::now();
     match mods::prepare(open.device(), cache, title_dir, program, &folder) {
         Ok(report) => {

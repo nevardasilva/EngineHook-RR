@@ -731,7 +731,7 @@ pub use prepare::burst::{frame, in_play};
 pub(crate) use prepare::disk::adapter_ids;
 pub use prepare::disk::{driver_cache_generation, flush_disk_cache, install_disk_cache, prepare_driver_cache, reread_driver_cache, shaders_version, walk_listed};
 pub use prepare::driver_files::{DRIVER_CACHE_OVER, DRIVER_CACHE_UNREAD, DriverFile, FULL_ENTRIES, driver_files};
-pub use stage::savings::{set_shader_savings, shader_saving_names, UNKNOWN as SHADER_SAVING_UNKNOWN};
+pub use stage::savings::{ask_raw_rays, set_shader_savings, shader_saving_names, UNKNOWN as SHADER_SAVING_UNKNOWN};
 pub use prepare::old_sets::{ShaderSets, delete_old_shader_sets, shader_sets};
 #[cfg(any(feature = "telemetry", feature = "diagnostics", feature = "shader-capture"))]
 pub(crate) use make::derived_root::AMD_EXT_SPACE;

@@ -68,7 +68,7 @@ mod absent_tests {
             "the native host backend owns DStorage"
         );
         assert!(!title_dll(&host, "xg_xs.dll"), "the native host serves the XG library");
-        assert!(!title_dll(&host, "amd_fidelityfx_loader_xbox.dll"), "the upscaler seam owns its four imports");
+        assert!(title_dll(&host, "amd_fidelityfx_loader_xbox.dll"), "truekeys comes in its place");
         assert!(
             title_dll(&host, "Title.dll"),
             "an ordinary title DLL is still required"

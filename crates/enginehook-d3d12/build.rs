@@ -161,9 +161,17 @@ fn library_sources(dir: &Path, out: &mut Vec<PathBuf>) {
 /// compiles no HLSL while it runs: Wine's compiler is not Microsoft's.
 fn own_shaders(dxc: &Path, manifest: &Path, out_dir: &Path) -> Result<(), String> {
     println!("cargo:rerun-if-changed={}", manifest.join("shaders/hdr10.hlsli").display());
+    println!("cargo:rerun-if-changed={}", manifest.join("shaders/raw_rays.hlsli").display());
     for (source, model, entry, name) in [
         ("shaders/detile.hlsl", "cs_6_0", "main", "detile"),
         ("shaders/frame_inputs.hlsl", "cs_6_0", "main", "frame_inputs"),
+        ("shaders/ray_guides.hlsl", "cs_6_0", "main", "ray_guides"),
+        ("shaders/raw_distance.hlsl", "cs_6_0", "main", "raw_distance"),
+        ("shaders/raw_words.hlsl", "cs_6_6", "main", "raw_words"),
+        ("shaders/raw_energy.hlsl", "cs_6_6", "main", "raw_energy"),
+        ("shaders/raw_layers.hlsl", "cs_6_6", "main", "raw_layers"),
+        ("shaders/raw_trace.hlsl", "cs_6_6", "main", "raw_trace"),
+        ("shaders/raw_trace_drawn.hlsl", "cs_6_6", "main", "raw_trace_drawn"),
         ("shaders/accel_decode.hlsl", "cs_6_0", "cs_positions", "accel_decode_positions"),
         ("shaders/accel_decode.hlsl", "cs_6_0", "cs_indices", "accel_decode_indices"),
         ("shaders/card_probe.hlsl", "cs_6_0", "alu", "card_probe_alu"),

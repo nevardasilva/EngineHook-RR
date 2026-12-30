@@ -224,8 +224,8 @@ fn a_tuning_turned_on_moves_the_names_of_its_own_programs_alone() {
         }
     }
     let waiting: Vec<_> = tuning::choices().filter(|(_, on)| !on).map(|(name, _)| name).collect();
-    assert_eq!(waiting, ["sun-march", "step-reads-cloud", "step-reads-clear"]);
-    // The march's thirty-two programs.
-    let moved = 32 * stage_key::source_keys([0; 32]).count();
+    assert_eq!(waiting, ["sun-march", "step-reads-cloud", "step-reads-clear", "raw-rays"]);
+    // The march's thirty-two programs, and the four of the raw rays.
+    let moved = (32 + 4) * stage_key::source_keys([0; 32]).count();
     assert_eq!(own.versions.len() + moved, rows(&|_| Some(true)).versions.len());
 }

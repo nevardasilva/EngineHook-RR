@@ -566,6 +566,7 @@ pub fn create_rtv(
         target_use::viewed(at.ptr, raw as usize, View::Read);
         // SAFETY: a live resource, a checked desc and a native RTV handle.
         unsafe { device.CreateRenderTargetView(resource, Some(&desc), at) };
+        crate::streamline::surfaces::note_target(at.ptr, resource, &desc);
         #[cfg(feature = "shader-capture")]
         crate::measure::capture::note_rtv(at.ptr, resource, &desc);
         #[cfg(feature = "diagnostics")]

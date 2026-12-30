@@ -48,6 +48,54 @@ impl DlssModel {
     }
 }
 
+/// DLSS Ray Reconstruction in DLSS's place, and the model it runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RayReconstruction {
+    #[default]
+    Off,
+    /// E from Balanced up, F below it.
+    On,
+    D,
+    E,
+    F,
+}
+
+impl RayReconstruction {
+    pub const ALL: [RayReconstruction; 5] =
+        [RayReconstruction::Off, RayReconstruction::On, RayReconstruction::D, RayReconstruction::E, RayReconstruction::F];
+
+    pub const fn key(self) -> &'static str {
+        match self {
+            RayReconstruction::Off => "off",
+            RayReconstruction::On => "on",
+            RayReconstruction::D => "d",
+            RayReconstruction::E => "e",
+            RayReconstruction::F => "f",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            RayReconstruction::Off => t::COMMON_OFF.get(),
+            RayReconstruction::On => t::COMMON_ON.get(),
+            RayReconstruction::D => "D",
+            RayReconstruction::E => "E",
+            RayReconstruction::F => "F",
+        }
+    }
+
+    /// `None`: off; else NVIDIA's number of the model, 0: by the size.
+    pub const fn model(self) -> Option<u32> {
+        match self {
+            RayReconstruction::Off => None,
+            RayReconstruction::On => Some(0),
+            RayReconstruction::D => Some(4),
+            RayReconstruction::E => Some(5),
+            RayReconstruction::F => Some(6),
+        }
+    }
+}
+
 /// How many frames are shown for each the game draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FrameGeneration {
@@ -151,6 +199,7 @@ impl Reflex {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Missing {
     pub dlss: Option<&'static str>,
+    pub rays: Option<&'static str>,
     pub generation: Option<&'static str>,
     pub reflex: Option<&'static str>,
 }

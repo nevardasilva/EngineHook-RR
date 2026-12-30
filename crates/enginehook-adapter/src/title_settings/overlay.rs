@@ -53,6 +53,7 @@ pub fn load(data_dir: &std::path::Path) -> enginehook_settings::model::Settings 
     }
     tracing::info!(values = %file::summary(&settings), "settings: in use");
     enginehook_d3d12::workers::choose_conversion_threads(settings.conversion_threads.map(usize::from));
+    crate::max_ray_tracing::asked(&settings);
     settings
 }
 
@@ -74,7 +75,8 @@ pub fn streamline_attach(open: &enginehook_d3d12::device::DeviceOpen) {
     use enginehook_d3d12::streamline;
     use enginehook_settings::model;
     streamline::attach(open.device());
-    model::set_no_streamline(streamline::no_dlss(), streamline::no_generation(), streamline::no_reflex());
+    model::set_no_streamline(streamline::no_dlss(), streamline::rays::missing(), streamline::no_generation(), streamline::no_reflex());
+    crate::max_ray_tracing::change(open, &hub::settings());
 }
 
 /// Tells the settings what the card of the device the boot opened cannot do.
@@ -175,6 +177,8 @@ fn about(output: (u32, u32), windows: f32) -> panel::figures::About {
             Upscaler::Rockstar => format!("Rockstar TAA {percent}%"),
             Upscaler::Temporal if enginehook_settings::model::own_upscaler() => format!("Your upscaler {percent}%"),
             Upscaler::Temporal => format!("FSR 4 {percent}%"),
+            Upscaler::Dlss if enginehook_d3d12::streamline::rays::makes() && enginehook_d3d12::streamline::raw::runs() => format!("RR MAX {percent}%"),
+            Upscaler::Dlss if enginehook_d3d12::streamline::rays::makes() => format!("DLSS RR {percent}%"),
             Upscaler::Dlss => format!("DLSS {percent}%"),
         } + &enginehook_d3d12::streamline::generation::shown_for_one().map_or_else(String::new, |n| format!(" + {n:.1}x")),
         vsync: settings.present == PresentMode::Vsync,

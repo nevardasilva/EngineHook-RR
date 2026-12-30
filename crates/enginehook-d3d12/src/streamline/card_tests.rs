@@ -177,7 +177,7 @@ because "DLSS, Reflex and frame generation run on NVIDIA's cards only";
 /// not it does, no call is refused and the device stays.
 fn dlss_and_generated_frames_on_the_card() {
     let _ = tracing_to_stderr();
-    set_choice(Choice { generated: || 2, reflex: || 2 });
+    set_choice(Choice { generated: || 2, reflex: || 2, rays: || None });
     start(true, if std::env::var("ENGINEHOOK_TEST_MAKER").is_ok_and(|v| v == "xemfg") { Maker::XeMfg } else { Maker::Sm86 });
     let open = crate::device::open(AdapterRequest::Default, DeviceRequirements::NATIVE).expect("the card");
     attach(open.device());
@@ -217,6 +217,9 @@ fn dlss_and_generated_frames_on_the_card() {
             jitter,
             vector_scale: render.map(|side| side as f32),
             pre_exposure: 1.0,
+            frame_ms: 16.0,
+            reactive: None,
+            transparency: None,
             reset,
             planes: [10000.0, 0.15],
             fov: 0.8,

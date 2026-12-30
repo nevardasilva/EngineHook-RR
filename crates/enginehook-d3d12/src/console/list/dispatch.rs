@@ -278,6 +278,7 @@ pub(super) extern "system" fn draw_instanced(
         super::traced_work::check(this, false, "draw");
         super::pass_time::work(this, list.raw(), crate::measure::gpu_time::Work::Draw);
         list.draw_instanced(vertex_count, instance_count, start_vertex, start_instance);
+        super::work::follow_raw(this, list.raw(), &|_| {});
     }
 }
 
@@ -315,6 +316,7 @@ pub(super) extern "system" fn draw_indexed_instanced(
             base_vertex,
             start_instance,
         );
+        super::work::follow_raw(this, list.raw(), &|_| {});
     }
 }
 

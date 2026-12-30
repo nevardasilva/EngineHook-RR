@@ -373,6 +373,9 @@ pub(super) extern "system" fn dispatch(this: This, x: u32, y: u32, z: u32) -> HR
             super::trail::step(this, native, crate::measure::gpu_trail::steps::Work::Dispatch([x, y, z]), None, record);
             #[cfg(not(feature = "diagnostics"))]
             record();
+            // SAFETY: the open list, right behind the title's dispatch; plain
+            // group counts.
+            follow_raw(this, native.raw(), &|list| unsafe { list.Dispatch(x, y, z) });
             S_OK
         }
         Err(answer) => answer,
@@ -633,6 +636,25 @@ pub(super) extern "system" fn execute_indirect(
     }
     #[cfg(not(feature = "diagnostics"))]
     record();
+    // SAFETY: as the title's own call.
+    follow_raw(this, native.raw(), &|list| unsafe { list.ExecuteIndirect(signature, max, arguments, offset, count, count_offset) });
+}
+
+/// What goes behind some dispatches of the title's (`streamline/raw.rs`); one
+/// load where nothing does.
+#[inline]
+pub(super) fn follow_raw(this: This, native: &windows::Win32::Graphics::Direct3D12::ID3D12GraphicsCommandList, again: crate::streamline::raw::Again<'_>) {
+    if !crate::streamline::raw::armed() {
+        return;
+    }
+    if let Some(bound) = bound(this) {
+        // SAFETY: a live, open host list with the title's state bound as the
+        // carried state says.
+        let replaced = unsafe { crate::streamline::raw::follow(native, bound.pipeline_raw(), again, || bound.graphics_tables()) };
+        if replaced && let Err(shape) = super::own_compute_recorded(this) {
+            refuse_shape(this, console_slot::SET_PIPELINE_STATE, shape);
+        }
+    }
 }
 
 /// The query types both SDKs share (`OCCLUSION` .. `SO_STATISTICS_STREAM3`);

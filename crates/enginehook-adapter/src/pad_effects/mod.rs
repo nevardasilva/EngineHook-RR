@@ -42,6 +42,19 @@ const PAD_SIZE: usize = 0x4B0;
 static SEND: AtomicUsize = AtomicUsize::new(0);
 static FIRST_PAD: AtomicUsize = AtomicUsize::new(0);
 
+/// The right trigger of the title's first pad, 0 to 1 behind its dead zone;
+/// -1 where it cannot be read, as the PS5 build has it.
+pub(crate) fn right_trigger() -> f32 {
+    const RIGHT: usize = 0x4C;
+    let pad = FIRST_PAD.load(Ordering::Relaxed);
+    if pad == 0 {
+        return -1.0;
+    }
+    // SAFETY: the title's own pads, which are there as long as its image.
+    let pulled = unsafe { ((pad + RIGHT) as *const f32).read_volatile() };
+    if pulled.is_finite() { pulled.clamp(-1.0, 1.0) } else { -1.0 }
+}
+
 /// Which of the title's pads `pad` is, given the first of them.
 fn player_of(pad: usize, first: usize) -> Option<usize> {
     let offset = pad.checked_sub(first)?;
@@ -81,6 +94,9 @@ fn take(pad: usize, effect: usize) {
     if first(kind, target) {
         said(kind, target, player, values, order.err());
     }
+    if (2..=3).contains(&target) {
+        trigger_said(kind, target, values);
+    }
     let Ok((player, order)) = order else { return };
     match order {
         Order::Motor => {}
@@ -103,6 +119,24 @@ fn first(kind: i32, target: u32) -> bool {
     let bit = (kind.clamp(0, 15) as u32) * 8 + target.min(7);
     let (word, bit) = (&SEEN[(bit / 64) as usize], 1u64 << (bit % 64));
     word.load(Ordering::Relaxed) & bit == 0 && word.fetch_or(bit, Ordering::Relaxed) & bit == 0
+}
+
+/// One line for each different effect the title orders of a trigger, the first
+/// 96: which of them a minigame has can be read from the time.
+#[cold]
+fn trigger_said(kind: i32, target: u32, values: &[u8]) {
+    static SAID: Mutex<Vec<(i32, u32, [u8; 11])>> = Mutex::new(Vec::new());
+    const MOST_SAID: usize = 96;
+    let mut key = [0; 11];
+    key[..values.len()].copy_from_slice(values);
+    let mut all = SAID.lock().unwrap_or_else(PoisonError::into_inner);
+    if all.len() < MOST_SAID && !all.contains(&(kind, target, key)) {
+        all.push((kind, target, key));
+        drop(all);
+        let trigger = if target == 2 { "L2" } else { "R2" };
+        let values = values.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        tracing::info!(trigger, kind, values, "pad-effects: a new trigger effect of the game");
+    }
 }
 
 /// One line for the first effect of a kind for a target: what the title

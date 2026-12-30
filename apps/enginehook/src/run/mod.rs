@@ -375,6 +375,9 @@ pub fn run(
     if let Some(bench) = bench {
         bench.hand_over(image.base(), image.info().size_of_image);
     }
+    // ViceHook first: VISE leaves the plugins made for it to one that is there.
+    #[cfg(windows)]
+    crate::vicehook::hand_over();
     #[cfg(windows)]
     crate::vise::hand_over(image.base(), image.info().size_of_image, exe, title_dir);
     let main = unsafe { Arc::new(image).spawn_main(dlls)? };

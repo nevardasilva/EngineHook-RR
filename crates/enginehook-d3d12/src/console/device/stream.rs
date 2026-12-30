@@ -427,6 +427,9 @@ pub(super) extern "system" fn create_pipeline_stream(
         .with_limited(limited)
         .with_bias(bias)
         .with_programs(pipeline_probe::programs(plan.stages));
+    if let Some(pixel) = plan.stages.iter().find(|stage| stage.stage == ShaderStage::Pixel) {
+        crate::streamline::raw::note_pipeline(device.device(), pixel.bytes, root_object.host(), object.host());
+    }
     #[cfg(feature = "telemetry")]
     let object = match crate::pipeline::measure::tuned_twin::of_graphics(device.device(), &plan) {
         Ok(twin) => object.with_twin(twin),
@@ -611,6 +614,7 @@ pub(super) extern "system" fn create_compute_pipeline_x(
     let inputs = pipeline.inputs();
     let object = PipelineObject::new(pipeline)
         .with_programs(crate::measure::gpu_trail::Programs::compute(pipeline_probe::stage_name(plan.stage.bytes)));
+    crate::streamline::raw::note_pipeline(device.device(), plan.stage.bytes, root_object.host(), object.host());
     #[cfg(feature = "telemetry")]
     let object = match crate::pipeline::measure::tuned_twin::of(device.device(), &plan) {
         Ok(twin) => object.with_twin(twin),

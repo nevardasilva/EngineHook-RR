@@ -151,5 +151,6 @@ fn a_tuning_that_is_off_is_no_row_of_its_programs() {
 fn the_rows_of_the_fog_march_run_only_where_they_are_asked_for() {
     let off: Vec<_> = TUNINGS.iter().filter(|row| !row.on).map(|row| (row.name, row.programs.len())).collect();
     let fog = [("sun-march", 16), ("step-reads-cloud", 16), ("step-reads-clear", 16)];
-    assert_eq!(off, fog);
+    // And the rays as they came, for Max Ray Tracing.
+    assert_eq!(off, [&fog[..], &[("raw-rays", 4)]].concat());
 }

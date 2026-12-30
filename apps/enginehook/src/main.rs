@@ -49,6 +49,10 @@ mod texture_catalog;
 mod run;
 mod saves;
 mod shader;
+#[cfg(all(windows, feature = "nvidia"))]
+mod shader_heap;
+#[cfg(windows)]
+mod vicehook;
 #[cfg(windows)]
 mod vise;
 #[cfg(all(windows, feature = "shader-capture"))]
@@ -334,6 +338,11 @@ fn backend_settings() -> Result<()> {
 }
 
 fn run_command() -> Result<()> {
+    // As administrator, for the launcher: it touches nothing but the driver.
+    #[cfg(all(windows, feature = "nvidia"))]
+    if let Some(done) = shader_heap::asked(std::env::args().skip(1)) {
+        return done;
+    }
     backend_settings()?;
     #[cfg(windows)]
     if opens_launcher(std::env::args_os().len()) {
@@ -388,6 +397,7 @@ fn run_command() -> Result<()> {
         init_logging();
         say_data_folder(&config);
         mods::at_start(&config.data_dir, options.no_mods);
+        vicehook::at_start(options.no_mods);
         vise::at_start(options.no_mods);
         play::minimise_console(own_console);
         enginehook_hle::runtime::set_title_args(options.title_args.clone());

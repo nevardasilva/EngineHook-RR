@@ -13,11 +13,12 @@ pub const TITLE_MEMORY_DLL: &str = "xmem.dll";
 
 /// Whether the boot must not look for `dll` in the package: the graphics
 /// system DLLs (`xmem`, `d3d12_xs`, `xcrdapi`: the enginehook seams replace
-/// their calls at the engine decision), the console's FidelityFX loader (the
-/// seam `upscale/fsr4` replaces the thunks of its four imports at every start)
-/// and the libraries this host serves itself (`xg_xs`, `XboxBvhBuilder`).
+/// their calls at the engine decision) and the libraries this host serves itself (`xg_xs`, `XboxBvhBuilder`).
+///
+/// Not the console's FidelityFX loader: the seam `upscale/fsr4` replaces the
+/// thunks of its four imports, but truekeys comes into the game in its place.
 pub fn not_a_package_dll(dll: &str) -> bool {
-    [TITLE_MEMORY_DLL, "d3d12_xs.dll", "xcrdapi.dll", "amd_fidelityfx_loader_xbox.dll"]
+    [TITLE_MEMORY_DLL, "d3d12_xs.dll", "xcrdapi.dll"]
         .iter()
         .any(|system| dll.eq_ignore_ascii_case(system))
         || modules::xg::serves(dll)

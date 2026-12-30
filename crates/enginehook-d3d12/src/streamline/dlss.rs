@@ -44,6 +44,9 @@ pub struct Request {
     pub depth: Given,
     pub motion: Given,
     pub exposure: Option<Given>,
+    /// Where light of its own is, and what is seen through, if the title says.
+    pub reactive: Option<Given>,
+    pub transparency: Option<Given>,
     pub output: Given,
     /// The create's flags.
     pub flags: u32,
@@ -54,6 +57,8 @@ pub struct Request {
     /// To render pixels, this frame to the one before.
     pub vector_scale: [f32; 2],
     pub pre_exposure: f32,
+    /// Milliseconds since the picture before.
+    pub frame_ms: f32,
     pub reset: bool,
     pub planes: [f32; 2],
     /// Vertical, radians.
@@ -63,6 +68,15 @@ pub struct Request {
 impl Request {
     pub(super) fn depth_inverted(&self) -> bool {
         self.flags & DEPTH_INVERTED != 0
+    }
+
+    /// The picture is of light, not of colours from 0 to 1.
+    pub(super) fn hdr(&self) -> bool {
+        self.flags & HDR != 0
+    }
+
+    pub(super) fn motion_jittered(&self) -> bool {
+        self.flags & MOTION_JITTERED != 0
     }
 
     /// The part of the motion texture that is used.
@@ -154,9 +168,14 @@ struct State {
     /// What the viewport's options last said: mode, output, model, HDR.
     told: Option<(u32, u32, [u32; 2], u32, bool)>,
     before: Option<View>,
+    /// Pictures in a row that Ray Reconstruction made.
+    rays: u64,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { told: None, before: None });
+/// So many of them, and DLSS's own feature is given back.
+const AT_REST: u64 = 600;
+
+static STATE: Mutex<State> = Mutex::new(State { told: None, before: None, rays: 0 });
 
 impl Context {
     /// A context; nothing is made on the card before its first picture.
@@ -172,6 +191,7 @@ impl Context {
     /// # Safety
     /// No list that used it is still running or can still be submitted.
     pub unsafe fn free(self) {
+        super::rays::rest();
         let Some(sl) = SL.get() else { return };
         let viewport = abi::ViewportHandle::new(self.viewport);
         // SAFETY: by this function's contract.
@@ -191,9 +211,28 @@ impl Context {
             return Err(format!("a request that is none: {request:?}"));
         }
         let view = request.view().ok_or_else(|| format!("no view of planes {:?} and angle {}", request.planes, request.fov))?;
+        // SAFETY: by this function's contract.
+        if unsafe { super::rays::enlarge(list, super::rays_choice(), request, &view) } {
+            // The next picture of DLSS's own begins anew.
+            let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+            state.before = None;
+            state.rays += 1;
+            // Its own feature is long out of use: the memory goes back.
+            if state.rays == AT_REST && state.told.take().is_some() {
+                let viewport = abi::ViewportHandle::new(self.viewport);
+                // SAFETY: no list of the last so many pictures used it.
+                if let Err(why) = said("slFreeResources", unsafe { (sl.free_resources)(abi::FEATURE_DLSS, &viewport) }) {
+                    tracing::debug!("dlss: {why}");
+                }
+            }
+            drop(state);
+            MADE.fetch_add(1, Relaxed);
+            return Ok(());
+        }
         let token = token(number).ok_or("no frame token")?;
         let viewport = abi::ViewportHandle::new(self.viewport);
         let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+        state.rays = 0;
         let mode = mode(request.render, request.size);
         let told = (self.viewport, mode, request.size, model(asked, mode), request.flags & HDR != 0);
         if state.told != Some(told) {

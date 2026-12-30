@@ -31,7 +31,7 @@ use windows::core::{Error, Interface, Result};
 
 use crate::descriptor::arena_heap;
 
-mod shader_heap;
+use crate::shader_heap;
 
 /// The three programs of `shaders/card_probe.hlsl`, compiled by the build.
 static ALU: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/card_probe_alu.dxil"));

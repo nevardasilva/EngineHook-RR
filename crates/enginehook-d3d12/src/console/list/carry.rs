@@ -173,7 +173,6 @@ impl RootArgs {
     }
 
     /// Word 0 of parameter `param`, a table's base word.
-    #[cfg(any(feature = "telemetry", feature = "diagnostics"))]
     pub(super) fn first_word(&self, param: u32) -> Option<u32> {
         let at = param as usize;
         (at < ROOT_PARAMS && self.words[at] & 1 != 0 && self.views & (1u64 << at) == 0).then(|| self.values[at][0])
@@ -473,10 +472,15 @@ impl Bound {
     }
 
     /// The host pipeline last set, 0 for none (the diagnostics build's
-    /// address report, `va_check`, and the shader capture).
-    #[cfg(any(feature = "diagnostics", feature = "shader-capture"))]
+    /// address report, `va_check`, the shader capture, and what goes behind
+    /// some dispatches, `streamline/raw.rs`).
     pub(super) fn pipeline_raw(&self) -> usize {
         self.pipeline
+    }
+
+    /// The words of the first two tables of the graphics side.
+    pub(super) fn graphics_tables(&self) -> Option<[u32; 2]> {
+        Some([self.graphics.first_word(0)?, self.graphics.first_word(1)?])
     }
 
     /// Whether `host` is the pipeline the native list holds.

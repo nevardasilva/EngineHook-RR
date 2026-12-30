@@ -111,6 +111,24 @@ impl View {
         })
     }
 
+    /// From the world to the camera, and from there to the picture, as Ray
+    /// Reconstruction takes them: rows, neither with the jitter.
+    pub(super) fn for_rays(&self) -> (Float4x4, Float4x4) {
+        (single(&self.from_world), single(&self.to_clip))
+    }
+
+    /// The camera's axes in the world, right, up and back, and how it makes a
+    /// picture of them.
+    pub(super) fn lens(&self) -> ([[f32; 3]; 3], [f32; 2]) {
+        let axis = |i: usize| [0, 1, 2].map(|j| self.to_world[i][j] as f32);
+        ([axis(0), axis(1), axis(2)], [self.to_clip[0][0] as f32, self.to_clip[1][1] as f32])
+    }
+
+    /// `[scale, bias]`: what is seen at the depth `d` is `scale / (d + bias)` away.
+    pub(super) fn depth_to_distance(&self) -> [f32; 2] {
+        [self.to_clip[3][2] as f32, self.to_clip[2][2] as f32]
+    }
+
     fn title(camera: &Camera, planes: [f32; 2], fov_given: f32, inverted: bool) -> Option<View> {
         let axis = |i: usize| [0, 1, 2].map(|j| f64::from(camera.axes[i][j]));
         let [right, up, back, at] = [0, 1, 2, 3].map(axis);

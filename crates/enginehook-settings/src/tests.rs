@@ -623,7 +623,7 @@ fn language_maps_windows_locales_and_round_trips_the_file() {
     assert_eq!(Settings::default().language, Language::Auto);
     assert!(matches!(file::parse("language = klingon"), Err(FileError::BadValue { .. })));
     assert_eq!(Field::Language.applies(), Applies::NextLaunch);
-    assert_eq!(Tab::Game.own_rows(), &[Field::Language, Field::Subtitles, Field::FirstPerson, Field::FirstPersonFov]);
+    assert_eq!(Tab::Game.own_rows(), &[Field::Language, Field::Subtitles, Field::FirstPerson, Field::FirstPersonFov, Field::SpeedLimiter]);
     let mut settings = Settings::default();
     settings.step(Field::Language, true);
     assert_eq!(layout::value_text(&settings, Field::Language), "English");

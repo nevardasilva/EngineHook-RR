@@ -90,6 +90,9 @@ pub mod output_size;
 #[cfg(windows)]
 pub mod upscaler;
 #[cfg(windows)]
+pub mod max_ray_tracing;
+pub mod speed_limiter;
+#[cfg(windows)]
 pub mod pacing;
 #[cfg(windows)]
 pub mod sound_commands;

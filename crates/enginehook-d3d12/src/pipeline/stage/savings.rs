@@ -12,6 +12,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use enginehook_contract::refusal::Refusal;
 use enginehook_decompiler::engine::Driver;
@@ -40,7 +41,18 @@ pub(in crate::pipeline) fn choice() -> String {
 /// What the settings file says of the tuning called `name`; `None`: nothing, and
 /// it is as its line in the tuning crate has it.
 pub(in crate::pipeline) fn tuning(name: &str) -> Option<bool> {
-    ASKED.get_or_init(BTreeMap::new).get(name).copied()
+    let said = ASKED.get_or_init(BTreeMap::new).get(name).copied();
+    said.or_else(|| (name == RAW_RAYS).then(|| ASKED_RAW.load(Ordering::Relaxed)))
+}
+
+/// The tuning that goes with Max Ray Tracing (`streamline/raw.rs`).
+const RAW_RAYS: &str = "raw-rays";
+static ASKED_RAW: AtomicBool = AtomicBool::new(false);
+
+/// Has the programs of [`RAW_RAYS`] in that form. Before a shader is asked for,
+/// in the preparation as in the game: the names of their stages say so.
+pub fn ask_raw_rays(on: bool) {
+    ASKED_RAW.store(on, Ordering::Relaxed);
 }
 
 /// Takes `[shaders.savings]` of the settings file for this process.

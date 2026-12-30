@@ -340,6 +340,13 @@ pub(super) extern "system" fn om_set_render_targets(
         target_use::used(depth.ptr, Use::Depth);
     }
     super::pass_time::targets(this, direct.raw(), &plan.colors[..used as usize], plan.depth);
+    if crate::streamline::surfaces::on() && plan.depth.is_some() {
+        if single {
+            crate::streamline::surfaces::bound_from(plan.colors[0], count);
+        } else {
+            crate::streamline::surfaces::bound(&plan.colors[..count as usize]);
+        }
+    }
     if let Some(bound) = bound(this) {
         bound.targets(count, &plan.colors, single, plan.depth);
     }

@@ -10,7 +10,7 @@ use enginehook_text::t;
 pub use crate::cap::FpsCap;
 use crate::effects::Effect;
 pub use crate::first_person::FirstPersonFov;
-pub use crate::nvidia::{DlssModel, FrameGeneration, FrameMaker, Reflex};
+pub use crate::nvidia::{DlssModel, FrameGeneration, FrameMaker, RayReconstruction, Reflex};
 pub use crate::texture_detail::TextureDetail;
 use crate::knobs::{KNOB_COUNT, KNOBS};
 use crate::profiles::Profile;
@@ -462,9 +462,9 @@ pub fn own_upscaler() -> bool {
     OWN_UPSCALER.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Records why DLSS, frame generation and Reflex cannot run here.
-pub fn set_no_streamline(dlss: Option<&'static str>, generation: Option<&'static str>, reflex: Option<&'static str>) {
-    crate::nvidia::set_missing(crate::nvidia::Missing { dlss, generation, reflex });
+/// Records why DLSS, Ray Reconstruction, frame generation and Reflex cannot run here.
+pub fn set_no_streamline(dlss: Option<&'static str>, rays: Option<&'static str>, generation: Option<&'static str>, reflex: Option<&'static str>) {
+    crate::nvidia::set_missing(crate::nvidia::Missing { dlss, rays, generation, reflex });
 }
 
 /// Why AMD Anti-Lag 2 cannot run here (set when the device is made).
@@ -594,6 +594,10 @@ pub struct Settings {
     pub fsr4_model: Fsr4Model,
     /// The DLSS model (used only under DLSS).
     pub dlss_model: DlssModel,
+    /// DLSS takes the noise out of traced light too (at once; under DLSS).
+    pub ray_reconstruction: RayReconstruction,
+    /// Ray Reconstruction gets the rays of reflections as they came (next start).
+    pub max_ray_tracing: bool,
     /// Frames generated between the game's own (at once; under FSR 4 or DLSS).
     pub frame_generation: FrameGeneration,
     /// What makes the generated frames (next launch).
@@ -652,6 +656,8 @@ pub struct Settings {
     pub first_person_fov: FirstPersonFov,
     /// How much detail the title asks of every streamed texture (at once).
     pub texture_detail: TextureDetail,
+    /// The PS5's Adaptive Speed Limiter with its notch in R2, on a DualSense (at once).
+    pub speed_limiter: bool,
     /// `copy_queue`: where the upload copy work runs (a comparison under
     /// vkd3d-proton). Not in the menu; written only when not `auto`.
     pub copy_queue: CopyRoute,
@@ -695,6 +701,8 @@ impl Default for Settings {
             render_scale: 67,
             fsr4_model: Fsr4Model::Auto,
             dlss_model: DlssModel::Auto,
+            ray_reconstruction: RayReconstruction::Off,
+            max_ray_tracing: false,
             frame_generation: FrameGeneration::Off,
             frame_maker: FrameMaker::Sm86,
             reflex: Reflex::On,
@@ -716,6 +724,7 @@ impl Default for Settings {
             first_person: false,
             first_person_fov: FirstPersonFov::Title,
             texture_detail: TextureDetail::Full,
+            speed_limiter: true,
             copy_queue: CopyRoute::Auto,
             early_submit: false,
             recorders_priority: true,
@@ -744,6 +753,8 @@ pub enum Field {
     RenderScale,
     Fsr4Model,
     DlssModel,
+    RayReconstruction,
+    MaxRayTracing,
     FrameGeneration,
     FrameMaker,
     Reflex,
@@ -770,6 +781,8 @@ pub enum Field {
     FirstPersonFov,
     /// The detail of every streamed texture ([`TextureDetail`]).
     TextureDetail,
+    /// The PS5's Adaptive Speed Limiter on or off.
+    SpeedLimiter,
     /// One screen effect kept or removed ([`Effect`]).
     Effect(Effect),
 }
@@ -781,7 +794,7 @@ impl Field {
             // The title asks the locale once at boot; language and
             // subtitles go into the settings the title applies at boot
             // (`policy/profile-override`).
-            Field::Language | Field::Subtitles | Field::AntiLag | Field::FrameMaker | Field::Effect(_) => {
+            Field::Language | Field::Subtitles | Field::AntiLag | Field::MaxRayTracing | Field::FrameMaker | Field::Effect(_) => {
                 Applies::NextLaunch
             }
             // One choice, taken inside the title's reset (`upscale/choice`).
@@ -789,7 +802,7 @@ impl Field {
             Field::Title(index) => KNOBS.get(index).map_or(Applies::Now, |k| k.applies),
             // The limiter asks for the cap every frame, the present lane for the
             // present mode every present.
-            Field::FpsCap | Field::Present | Field::FrameGeneration | Field::Reflex | Field::PerfOverlay | Field::OverlayCorner | Field::CounterSize | Field::OverlayScale | Field::InterfaceLanguage | Field::FirstPerson | Field::FirstPersonFov | Field::TextureDetail => {
+            Field::FpsCap | Field::Present | Field::RayReconstruction | Field::FrameGeneration | Field::Reflex | Field::PerfOverlay | Field::OverlayCorner | Field::CounterSize | Field::OverlayScale | Field::InterfaceLanguage | Field::FirstPerson | Field::FirstPersonFov | Field::TextureDetail | Field::SpeedLimiter => {
                 Applies::Now
             }
             // Many members at once: the latest of them, the others come before.
@@ -881,6 +894,7 @@ impl Settings {
             Field::RenderScale => self.render_scale = step(&RENDER_SCALES, self.render_scale, forward),
             Field::Fsr4Model => self.fsr4_model = step(&Fsr4Model::ALL, self.fsr4_model, forward),
             Field::DlssModel => self.dlss_model = step(&DlssModel::ALL, self.dlss_model, forward),
+            Field::RayReconstruction => self.ray_reconstruction = step(&RayReconstruction::ALL, self.ray_reconstruction, forward),
             Field::FrameGeneration => self.frame_generation = step(&FrameGeneration::ALL, self.frame_generation, forward),
             Field::FrameMaker => self.frame_maker = step(&FrameMaker::ALL, self.frame_maker, forward),
             Field::Reflex => self.reflex = step(&Reflex::ALL, self.reflex, forward),
@@ -892,6 +906,8 @@ impl Settings {
             Field::InterfaceLanguage => self.interface_language = step(&enginehook_text::Lang::ALL, self.interface_language, forward),
             Field::Subtitles => self.subtitles = !self.subtitles,
             Field::AntiLag => self.anti_lag = !self.anti_lag,
+            Field::MaxRayTracing => self.max_ray_tracing = !self.max_ray_tracing,
+            Field::SpeedLimiter => self.speed_limiter = !self.speed_limiter,
             Field::FirstPerson => self.first_person = !self.first_person,
             Field::FirstPersonFov => self.first_person_fov = step(&FirstPersonFov::ALL, self.first_person_fov, forward),
             Field::TextureDetail => self.texture_detail = step(&TextureDetail::ALL, self.texture_detail, forward),
@@ -938,6 +954,7 @@ impl Settings {
             Field::RenderScale => RENDER_SCALES.iter().map(|&v| with(&|s| s.render_scale = v)).collect(),
             Field::Fsr4Model => Fsr4Model::ALL.iter().map(|&v| with(&|s| s.fsr4_model = v)).collect(),
             Field::DlssModel => DlssModel::ALL.iter().map(|&v| with(&|s| s.dlss_model = v)).collect(),
+            Field::RayReconstruction => RayReconstruction::ALL.iter().map(|&v| with(&|s| s.ray_reconstruction = v)).collect(),
             Field::FrameGeneration => FrameGeneration::ALL.iter().map(|&v| with(&|s| s.frame_generation = v)).collect(),
             Field::FrameMaker => FrameMaker::ALL.iter().map(|&v| with(&|s| s.frame_maker = v)).collect(),
             Field::Reflex => Reflex::ALL.iter().map(|&v| with(&|s| s.reflex = v)).collect(),
@@ -949,6 +966,8 @@ impl Settings {
             Field::InterfaceLanguage => enginehook_text::Lang::ALL.iter().map(|&v| with(&|s| s.interface_language = v)).collect(),
             Field::Subtitles => [false, true].iter().map(|&v| with(&|s| s.subtitles = v)).collect(),
             Field::AntiLag => [false, true].iter().map(|&v| with(&|s| s.anti_lag = v)).collect(),
+            Field::MaxRayTracing => [false, true].iter().map(|&v| with(&|s| s.max_ray_tracing = v)).collect(),
+            Field::SpeedLimiter => [false, true].iter().map(|&v| with(&|s| s.speed_limiter = v)).collect(),
             Field::FirstPerson => [false, true].iter().map(|&v| with(&|s| s.first_person = v)).collect(),
             Field::FirstPersonFov => FirstPersonFov::ALL.iter().map(|&v| with(&|s| s.first_person_fov = v)).collect(),
             Field::TextureDetail => TextureDetail::ALL.iter().map(|&v| with(&|s| s.texture_detail = v)).collect(),
@@ -1033,6 +1052,7 @@ impl Settings {
             Field::RenderScale => self.render_scale = default.render_scale,
             Field::Fsr4Model => self.fsr4_model = default.fsr4_model,
             Field::DlssModel => self.dlss_model = default.dlss_model,
+            Field::RayReconstruction => self.ray_reconstruction = default.ray_reconstruction,
             Field::FrameGeneration => self.frame_generation = default.frame_generation,
             Field::FrameMaker => self.frame_maker = default.frame_maker,
             Field::Reflex => self.reflex = default.reflex,
@@ -1044,6 +1064,8 @@ impl Settings {
             Field::InterfaceLanguage => self.interface_language = default.interface_language,
             Field::Subtitles => self.subtitles = default.subtitles,
             Field::AntiLag => self.anti_lag = default.anti_lag,
+            Field::MaxRayTracing => self.max_ray_tracing = default.max_ray_tracing,
+            Field::SpeedLimiter => self.speed_limiter = default.speed_limiter,
             Field::FirstPerson => self.first_person = default.first_person,
             Field::FirstPersonFov => self.first_person_fov = default.first_person_fov,
             Field::TextureDetail => self.texture_detail = default.texture_detail,

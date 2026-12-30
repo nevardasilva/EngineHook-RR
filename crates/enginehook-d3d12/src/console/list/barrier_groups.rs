@@ -716,6 +716,13 @@ pub(super) extern "system" fn barrier_groups(this: This, count: u32, groups: *co
                 // SAFETY: `check` accepted the call.
                 unsafe { record(host, groups, split, list) };
             }
+            if direct && crate::streamline::surfaces::on() {
+                for group in groups.iter().filter(|g| g.kind == GROUP_TEXTURE) {
+                    // SAFETY: checked by `check`.
+                    let records = unsafe { items(group.barriers.cast::<ConsoleTexture>(), group.count) };
+                    crate::streamline::surfaces::after_barriers(host, records, |barriers| emit_textures(host, barriers));
+                }
+            }
             #[cfg(feature = "telemetry")]
             if direct && crate::measure::gpu_time::cull_on::armed() && sample_culling(host, groups) {
                 list.pass_cmd(super::pass_time::Cmd::Own);

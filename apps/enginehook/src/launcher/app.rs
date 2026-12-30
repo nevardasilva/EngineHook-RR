@@ -419,6 +419,10 @@ impl App {
             let game = if kind.is_the_game() { PathBuf::new() } else { config.game_exe()? };
             let mut command = child::command(program, kind, &game, &self.pads.for_the_game());
             driver_cache::release();
+            #[cfg(feature = "nvidia")]
+            if kind.is_the_game() {
+                crate::shader_heap::before_the_game(program, &config.data_dir);
+            }
             // The preparation alone starts no title.
             let title_args = if kind == Kind::Play { self.pads.title_args() } else { &[] };
             Session::start(&mut command, title_args, kind, logs, news).with_context(|| format!("starting {}", program.display()))

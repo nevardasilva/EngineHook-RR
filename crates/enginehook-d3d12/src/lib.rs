@@ -63,6 +63,8 @@ mod ags;
 pub mod antilag;
 /// A small timed piece of work at the start, where the build has one.
 mod card_probe;
+#[cfg(all(windows, feature = "nvidia"))]
+pub mod shader_heap;
 pub mod command;
 /// The console objects the title holds, on the object base: device, queue,
 /// command list, allocator and fence.

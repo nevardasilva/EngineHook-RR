@@ -55,6 +55,26 @@ pub fn trigger(player: usize, side: Side, effect: Trigger) {
     }
 }
 
+/// One bit for each player whose pad's triggers can push back now.
+static FELT: AtomicU32 = AtomicU32::new(0);
+
+/// Says whether the triggers of the pad in `slot` can push back.
+pub(crate) fn felt(slot: usize, can: bool) {
+    let bit = 1u32 << slot.min(31);
+    if can {
+        FELT.fetch_or(bit, Ordering::Relaxed);
+    } else {
+        FELT.fetch_and(!bit, Ordering::Relaxed);
+    }
+}
+
+/// Whether a player's pad has triggers that push back (a DualSense, with its
+/// trigger effects not turned off).
+#[inline]
+pub fn any_felt() -> bool {
+    FELT.load(Ordering::Relaxed) != 0
+}
+
 /// The orders of `player`'s pad as they stand.
 pub fn now(player: usize) -> Orders {
     let light = LIGHT.get(player).map_or(0, |light| light.load(Ordering::Relaxed));

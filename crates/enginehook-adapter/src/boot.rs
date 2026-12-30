@@ -65,6 +65,7 @@ fn on_trial(name: &str) -> bool {
 /// Installs the title's memory seams, which read no setting, no file and no
 /// device: before the preparation, and before [`install`].
 pub fn install_memory(image_base: usize, observed: &ImageIdentity) -> Result<(), Refusal> {
+    crate::max_ray_tracing::image(image_base, observed);
     crate::cpu_heaps::install(image_base, observed)?;
     crate::cpu_alloc_sites::install(image_base, observed)?;
     crate::streamed_chunks::install(image_base, observed)?;
@@ -123,6 +124,7 @@ pub fn install(image_base: usize, observed: &ImageIdentity, cache: &std::path::P
     enginehook_d3d12::streamline::set_choice(enginehook_d3d12::streamline::Choice {
         generated: enginehook_settings::hub::generated_frames,
         reflex: enginehook_settings::hub::reflex,
+        rays: enginehook_settings::hub::ray_reconstruction,
     });
     crate::pacing::raise_timer_resolution();
     crate::loading_screens::install(image_base, observed)?;
@@ -209,6 +211,8 @@ pub fn install(image_base: usize, observed: &ImageIdentity, cache: &std::path::P
     crate::first_person::install(image_base, observed)?;
     // The title's light and trigger effects for a pad, to the pads of the PC.
     crate::pad_effects::install(image_base, observed)?;
+    // The PS5's speed limiter with its notch in R2; its setting is read live.
+    crate::speed_limiter::install(image_base, observed);
     // Who asks for a phone photo to leave the gallery, for the picture files.
     crate::photo_delete::install(image_base, observed)?;
     // The aim vignette, when the settings leave it out (the other screen

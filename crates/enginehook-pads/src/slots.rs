@@ -119,6 +119,7 @@ impl Pads {
             return;
         }
         let can = self.can(slot);
+        crate::orders::felt(slot, can.trigger_effects && settings::trigger_effects());
         if let Some(id) = seat.filter(|_| can.light || can.trigger_effects) {
             playstation::order(id, orders);
         }

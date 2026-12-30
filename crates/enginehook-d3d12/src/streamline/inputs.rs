@@ -77,7 +77,7 @@ static WAITING: Mutex<Vec<(u64, Inputs)>> = Mutex::new(Vec::new());
 /// Presents that found nothing under their number.
 pub(super) static WITHOUT: AtomicU64 = AtomicU64::new(0);
 
-fn held<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn held<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
     of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
